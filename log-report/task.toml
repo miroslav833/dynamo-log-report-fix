@@ -1,0 +1,32 @@
+artifacts = ["/app/report.json"]
+
+[task]
+name = "dynamo/log-report"
+description = "Parse an Apache-style access log into a small JSON summary report."
+
+[metadata]
+category = "data_processing_and_etl"
+subcategory = "text_processing"
+task_objective = ["transform", "generate"]
+artifact_type = ["text_or_log_file", "generated_output_artifact"]
+expert_time_estimate_hours = 0.3
+model_tested = "GPT-5.4"
+agent_tested = "Terminus-2"
+difficulty_explanation = "This is a short, everyday log-parsing exercise rather than a stump: an experienced engineer writes it in about twenty minutes. What little difficulty there is sits in reading the fields correctly instead of splitting on whitespace and hoping — the requested path is the second token inside the quoted request field, not a fixed column, and the client IP is the first field. The one judgement call, which path wins when two are tied, is pinned by the instruction so the answer is fully determined."
+solution_explanation = "Read /app/access.log line by line, skipping blank lines. Count every non-empty line as a request, collect the first whitespace-separated field of each line into a set of client IPs, and pull the request path out of the quoted request field with a regular expression, counting occurrences. The report is then the line count, the size of the IP set, and the highest-count path, breaking ties by taking the lexicographically smallest path. Serialize those three values to /app/report.json as a JSON object."
+verification_explanation = "The verifier reads /app/report.json in a fresh container from the same image and asserts the actual values, not merely that the file exists: it is valid JSON holding one object, its key set is exactly total_requests/unique_ips/top_path, total_requests is 6, unique_ips is 3, and top_path is /index.html. Those expected values are hardcoded in tests/ rather than recomputed from /app/access.log, which the agent can write to, and a sha256 check confirms the log was left unmodified. Every test also refuses to follow a symlink at the artifact path, so an agent cannot pass by pointing /app/report.json at another file."
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 120.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 10240
+gpus = 0
+allow_internet = true
+mcp_servers = []
